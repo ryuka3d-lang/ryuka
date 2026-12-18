@@ -127,11 +127,12 @@
         .product-category { font-size: 0.7rem; text-transform: uppercase; color: var(--primary); font-weight: 700; letter-spacing: 1px; margin-bottom: 0.5rem; display: inline-block; padding: 4px 10px; border-radius: 12px; background: rgba(129, 4, 4, 0.08); width: fit-content; }
         body.dark-mode .product-category { background: white; color: var(--primary); }
         .product-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text); line-height: 1.3; }
-        .product-desc { font-size: 0.85rem; color: var(--gray); margin-bottom: 1.5rem; flex-grow: 1; line-height: 1.5; }
+        .product-desc { font-size: 0.85rem; color: var(--gray); margin-bottom: 1.5rem; flex-grow: 1; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
         .product-footer { display: flex; justify-content: space-between; align-items: flex-start; padding-top: 1rem; border-top: 1px solid var(--gray-light); gap: 10px; }
-        .product-price { display: flex; flex-direction: column; }
-        .price-unit { font-size: 1rem; font-weight: 700; color: var(--primary); }
-        .price-pack { font-size: 0.75rem; color: var(--accent); font-weight: 600; margin-top: 2px; }
+        .product-price { display: flex; flex-direction: column; gap: 4px; }
+        .price-minorista { font-size: 1rem; font-weight: 700; color: var(--primary); }
+        .price-mayorista { font-size: 0.75rem; color: var(--accent); font-weight: 600; display: flex; align-items: center; gap: 4px; }
+        .price-mayorista::before { content: '🏢'; font-size: 0.7rem; }
         .product-actions { display: flex; gap: 8px; }
         .view-btn { background: var(--primary); color: white; padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 0.8rem; border: none; }
         .view-btn:hover { background: var(--primary-dark); }
@@ -260,7 +261,6 @@
             .product-info { padding: 1rem; }
             .product-title { font-size: 0.9rem; }
             .product-desc { font-size: 0.75rem; margin-bottom: 1rem; }
-            .price-unit { font-size: 0.9rem; }
             .view-btn, .add-cart-btn { padding: 6px 10px; font-size: 0.75rem; }
             .product-detail { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.5rem; }
             .main-image { height: auto; max-height: 350px; width: 100%; object-fit: contain; }
@@ -461,34 +461,18 @@
         let cart = [];
         let currentTheme = localStorage.getItem('ryuka_theme') || 'light';
 
-        // ✅ ZONA 1: LAS 9 CATEGORÍAS CANÓNICAS (actualizado con anime y navidad)
         const CATEGORIAS_CANONICAS = ['corporativo', 'fans', 'anime', 'deportes', 'musica', 'ninos', 'hogar', 'navidad', 'costura'];
 
-        // ✅ ZONA 2: ÍCONOS POR CATEGORÍA (actualizado)
         const categoryIcons = {
-            'todos': '🎯',
-            'corporativo': '🏢',
-            'fans': '🎮',
-            'anime': '⚔️',
-            'deportes': '⚽',
-            'musica': '🎵',
-            'ninos': '🧸',
-            'hogar': '🏠',
-            'navidad': '🎄',
-            'costura': '🧵',
+            'todos': '🎯', 'corporativo': '🏢', 'fans': '🎮', 'anime': '⚔️',
+            'deportes': '⚽', 'musica': '🎵', 'ninos': '🧸', 'hogar': '🏠',
+            'navidad': '🎄', 'costura': '🧵',
         };
 
-        // ✅ ZONA 3: ETIQUETAS BONITAS (actualizado)
         const categoryLabels = {
-            'todos': 'Todos',
-            'corporativo': 'Corporativo',
-            'fans': 'Fans & Geek',
-            'anime': 'Anime',
-            'deportes': 'Deportes & Fitness',
-            'musica': 'Música',
-            'ninos': 'Niños',
-            'hogar': 'Hogar & Decoración',
-            'navidad': 'Navidad',
+            'todos': 'Todos', 'corporativo': 'Corporativo', 'fans': 'Fans & Geek',
+            'anime': 'Anime', 'deportes': 'Deportes & Fitness', 'musica': 'Música',
+            'ninos': 'Niños', 'hogar': 'Hogar & Decoración', 'navidad': 'Navidad',
             'costura': 'Costura',
         };
 
@@ -549,12 +533,12 @@
                                 id: p.id || index + 1,
                                 title: p.title || 'Sin nombre',
                                 category: (p.category || '').toLowerCase().trim(),
-                                shortDesc: p.shortDesc || '',
+                                shortDesc: p.shortDesc || p.longDesc || '',
                                 longDesc: p.longDesc || p.shortDesc || '',
-                                precioUnitario: p.precioUnitario || 'Consultar',
-                                precioFinal: p.precioFinal || '',
+                                precioMinorista: p.precioMinorista || p.precioUnitario || 'Consultar',
+                                precioMayorista: p.precioMayorista || p.precioFinal || '',
                                 image: p.image || 'hero-bg.jpeg',
-                                badge: p.badge || ''
+                                badge: (p.badge || '').toLowerCase().trim()
                             };
                             const images = [product.image];
                             if (p.image2) images.push(p.image2);
@@ -615,11 +599,17 @@
                 const card = document.createElement('div');
                 card.className = 'product-card';
                 let badgeHTML = '';
-                if (product.badge === 'popular') badgeHTML = '<span class="product-badge popular">Popular</span>';
-                if (product.badge === 'new') badgeHTML = '<span class="product-badge new">Nuevo</span>';
+                const badgeNorm = (product.badge || '').toLowerCase().trim();
+                if (badgeNorm === 'popular') badgeHTML = '<span class="product-badge popular">Popular</span>';
+                if (badgeNorm === 'new' || badgeNorm === 'nuevo') badgeHTML = '<span class="product-badge new">Nuevo</span>';
                 const isInCart = cart.some(item => String(item.id) === String(product.id));
                 const btnText = isInCart ? '✓ Agregado' : 'Consultar Presupuesto';
                 const btnClass = isInCart ? 'add-cart-btn added' : 'add-cart-btn';
+                const priceHTML = `
+                    <div class="product-price">
+                        <span class="price-minorista">${product.precioMinorista}</span>
+                        ${product.precioMayorista ? `<span class="price-mayorista">${product.precioMayorista}</span>` : ''}
+                    </div>`;
                 card.innerHTML = `
                     ${badgeHTML}
                     <div class="product-img-container" onclick="openProductView(${product.id})">
@@ -630,10 +620,7 @@
                         <h3 class="product-title">${product.title}</h3>
                         <p class="product-desc">${product.shortDesc}</p>
                         <div class="product-footer">
-                            <div class="product-price">
-                                <span class="price-unit">${product.precioUnitario}</span>
-                                ${product.precioFinal ? `<span class="price-pack">${product.precioFinal}</span>` : ''}
-                            </div>
+                            ${priceHTML}
                             <div class="product-actions">
                                 <button class="${btnClass}" onclick="event.stopPropagation(); toggleCartProduct(${product.id})">${btnText}</button>
                                 <button class="view-btn" onclick="event.stopPropagation(); openProductView(${product.id})">Ver</button>
@@ -665,9 +652,18 @@
                     <span class="detail-category">${product.categoryLabel}</span>
                     <h1>${product.title}</h1>
                     <div class="detail-section" style="margin-top: 0; padding-top: 0; border: none;">
-                        <div style="display: flex; gap: 2rem; flex-wrap: wrap; align-items: baseline;">
-                            <div><div style="font-size: 0.9rem; color: var(--gray);">Precio Unitario</div><div style="font-size: 2rem; font-weight: 800; color: var(--primary);">${product.precioUnitario || 'Consultar'}</div></div>
-                            ${product.precioFinal ? `<div><div style="font-size: 0.9rem; color: var(--gray);">Precio Final / Pack</div><div style="font-size: 1.5rem; font-weight: 700; color: var(--accent);">${product.precioFinal}</div></div>` : ''}
+                        <div style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
+                            <div style="flex: 1; min-width: 200px; background: var(--light); padding: 1rem; border-radius: 10px; border-left: 4px solid var(--primary);">
+                                <div style="font-size: 0.8rem; color: var(--gray); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.3rem;">🛍️ Precio Minorista</div>
+                                <div style="font-size: 1.8rem; font-weight: 800; color: var(--primary);">${product.precioMinorista || 'Consultar'}</div>
+                                <div style="font-size: 0.75rem; color: var(--gray);">Por unidad</div>
+                            </div>
+                            ${product.precioMayorista ? `
+                            <div style="flex: 1; min-width: 200px; background: var(--light); padding: 1rem; border-radius: 10px; border-left: 4px solid var(--accent);">
+                                <div style="font-size: 0.8rem; color: var(--gray); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.3rem;">🏢 Precio Mayorista</div>
+                                <div style="font-size: 1.8rem; font-weight: 800; color: var(--accent);">${product.precioMayorista}</div>
+                                <div style="font-size: 0.75rem; color: var(--gray);">Por pack / volumen</div>
+                            </div>` : ''}
                         </div>
                     </div>
                     <div class="detail-section"><h3>Descripción</h3><p class="detail-description">${product.longDesc || product.shortDesc || ''}</p></div>
